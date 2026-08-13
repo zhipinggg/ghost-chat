@@ -1,0 +1,22 @@
+{
+  "name": "ghost-chat",
+  "version": "1.0.0",
+  "description": "A translucent, always-on-top AI chat overlay for Windows. To anyone walking by, you're just typing in a terminal.",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "keywords": [
+    "electron",
+    "claude",
+    "overlay",
+    "always-on-top",
+    "acrylic",
+    "translucent",
+    "windows"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.4.11"
+  }
+}

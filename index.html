@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Terminal — pwsh</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body {
+  height:100%; background:transparent;
+  font-family:'Cascadia Code','Consolas','Courier New',-apple-system,'SF Pro Display','Segoe UI',monospace;
+  color:#e8e8ec; overflow:hidden;
+}
+#app {
+  position:relative;
+  display:flex; flex-direction:column; height:100%;
+  background:rgba(28,28,32,0.28);
+  border:1.5px solid rgba(255,255,255,0.42);
+  border-radius:16px; overflow:hidden;
+  box-shadow:
+    /* 外圍浮起陰影 */
+    0 14px 44px rgba(0,0,0,0.5),
+    0 4px 14px rgba(0,0,0,0.3),
+    /* 外圈細亮 halo（玻璃邊緣散射光） */
+    0 0 0 0.5px rgba(255,255,255,0.12),
+    /* 玻璃厚度：外邊亮 → 內部略暗 → 內側亮的三層 */
+    inset 0 0 0 1px rgba(0,0,0,0.15),
+    inset 0 0 0 2px rgba(255,255,255,0.10),
+    /* 上緣強反光（光線入射玻璃頂面） */
+    inset 0 2px 0 rgba(255,255,255,0.55),
+    inset 0 5px 4px -3px rgba(255,255,255,0.28),
+    /* 下緣亮邊（光穿透玻璃底面折射） */
+    inset 0 -1.5px 0 rgba(255,255,255,0.28),
+    inset 0 -4px 3px -3px rgba(255,255,255,0.14),
+    /* 左右側亮條（玻璃側面厚度） */
+    inset 1.5px 0 0 rgba(255,255,255,0.22),
+    inset -1.5px 0 0 rgba(255,255,255,0.16);
+}
+/* 頂邊光澤條 — 玻璃厚度上緣的鏡面反射 */
+#app::before {
+  content:''; position:absolute; inset:0;
+  border-radius:16px; pointer-events:none; z-index:100;
+  background:
+    linear-gradient(180deg,
+      rgba(255,255,255,0.20) 0%,
+      rgba(255,255,255,0.06) 2%,
+      transparent 10%),
+    linear-gradient(0deg,
+      rgba(255,255,255,0.08) 0%,
+      transparent 4%);
+}
+/* 左上角高光 + 右下暗角 — 立體光源感 */
+#app::after {
+  content:''; position:absolute; inset:0;
+  border-radius:16px; pointer-events:none; z-index:100;
+  background:
+    radial-gradient(ellipse 70% 45% at 12% 0%, rgba(255,255,255,0.14), transparent 60%),
+    radial-gradient(ellipse 85% 65% at 100% 100%, rgba(0,0,0,0.22), transparent 65%);
+  mix-blend-mode:screen;
+}
+
+/* ── 頂部浮動列（tabs + 拖曳 + 控制） ── */
+#topbar {
+  position:absolute; top:0; left:0; right:0;
+  display:flex; align-items:center; height:26px;
+  padding:0 6px 0 4px; z-index:200;
+  pointer-events:none;
+}
+#topbar > * { pointer-events:auto; }
+.drag-fill { flex:1; height:100%; -webkit-app-region:drag; pointer-events:auto; }
+#tabs { display:flex; align-items:center; gap:2px; }
+#topbar .ctrls {
+  display:flex; align-items:center; gap:4px;
+  -webkit-app-region:no-drag;
+  opacity:0; transition:opacity .18s ease;
+}
+#app:hover #topbar .ctrls { opacity:1; }
+/* 穿透模式時邊框變橘 */
+#app.ghost-on { border-color:rgba(255,170,80,0.55); }
+#opacity-slider {
+  width:60px; height:3px; -webkit-appearance:none;
+  background:rgba(255,255,255,0.15); border-radius:2px; outline:none; cursor:pointer;
+}
+#opacity-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:11px; height:11px;
+  border-radius:50%; background:rgba(255,255,255,0.85);
+  box-shadow:0 1px 3px rgba(0,0,0,0.3); cursor:pointer;
+}
+.win-btn {
+  width:26px; height:22px; border:none; cursor:pointer; background:transparent;
+  color:rgba(255,255,255,0.55); font-size:14px; font-family:'Segoe UI',sans-serif;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:5px; transition:all .12s ease; padding:0; line-height:1;
+}
+.win-btn:hover { background:rgba(255,255,255,0.10); color:#fff; }
+.win-btn.close:hover { background:rgba(232,60,50,0.85); color:#fff; }
+
+.tab {
+  padding:0 12px; font-size:13px; color:rgba(255,255,255,0.35);
+  cursor:pointer; display:flex; align-items:center;
+  background:transparent; border:none;
+  font-family:inherit; -webkit-app-region:no-drag;
+  border-radius:6px; margin:3px 2px; letter-spacing:.3px;
+  transition:all .15s ease;
+}
+.tab:hover { color:rgba(255,255,255,0.5); background:rgba(255,255,255,0.04); }
+.tab.active {
+  color:rgba(255,255,255,0.65); background:rgba(255,255,255,0.06);
+  box-shadow:inset 0 0 0 0.5px rgba(255,255,255,0.05);
+}
+
+/* ── content ── */
+#content { flex:1; overflow:hidden; position:relative; }
+.panel { position:absolute; inset:0; display:none; }
+.panel.active { display:flex; flex-direction:column; }
+
+/* notes */
+#notes-panel textarea {
+  flex:1; background:transparent; border:none;
+  color:#e8e8ec; font-family:inherit; font-size:13px;
+  line-height:1.7; padding:14px 18px; resize:none;
+  outline:none; user-select:text; white-space:pre-wrap;
+  letter-spacing:.2px;
+}
+#notes-panel textarea::placeholder { color:rgba(255,255,255,0.25); }
+
+/* browser */
+#browser-panel { padding-top:26px; }
+#browser-panel .url-bar {
+  display:flex; align-items:center; height:32px;
+  background:transparent;
+  padding:0 10px; gap:6px; flex-shrink:0;
+}
+#browser-panel .url-bar .prompt {
+  color:rgba(150,220,150,0.7); font-size:12px; white-space:nowrap;
+}
+#url-input {
+  flex:1; background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.08); border-radius:6px;
+  color:#e8e8ec; font-family:inherit; font-size:12px;
+  padding:4px 10px; outline:none;
+  transition:all .15s ease;
+}
+#url-input:focus {
+  border-color:rgba(100,150,255,0.5);
+  background:rgba(255,255,255,0.09);
+}
+.qlink {
+  background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.05);
+  color:rgba(255,255,255,0.6); font-size:10px; font-family:inherit;
+  padding:3px 8px; border-radius:5px; cursor:pointer;
+  transition:all .15s ease;
+}
+.qlink:hover {
+  background:rgba(255,255,255,0.12); color:#fff;
+  border-color:rgba(255,255,255,0.1);
+}
+#webview { flex:1; border:none; background:#fff; }
+#claude-webview { flex:1; border:none; background:#1a1a1a; width:100%; height:100%; }
+
+/* ── resize handles (frameless) ── */
+.resize-n  { position:absolute; top:0;    left:6px;  right:6px; height:4px; cursor:n-resize;  -webkit-app-region:no-drag; }
+.resize-s  { position:absolute; bottom:0; left:6px;  right:6px; height:4px; cursor:s-resize;  -webkit-app-region:no-drag; }
+.resize-w  { position:absolute; top:6px;  left:0;    width:4px; bottom:6px; cursor:w-resize;  -webkit-app-region:no-drag; }
+.resize-e  { position:absolute; top:6px;  right:0;   width:4px; bottom:6px; cursor:e-resize;  -webkit-app-region:no-drag; }
+.resize-nw { position:absolute; top:0;  left:0;  width:8px; height:8px; cursor:nw-resize; -webkit-app-region:no-drag; }
+.resize-ne { position:absolute; top:0;  right:0; width:8px; height:8px; cursor:ne-resize; -webkit-app-region:no-drag; }
+.resize-sw { position:absolute; bottom:0; left:0;  width:8px; height:8px; cursor:sw-resize; -webkit-app-region:no-drag; }
+.resize-se { position:absolute; bottom:0; right:0; width:8px; height:8px; cursor:se-resize; -webkit-app-region:no-drag; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="topbar">
+    <div class="drag-fill"></div>
+    <div class="ctrls">
+      <div id="tabs">
+        <button class="tab active" data-tab="claude" title="Claude">✳</button>
+        <button class="tab" data-tab="notes" title="筆記">✎</button>
+        <button class="tab" data-tab="browser" title="瀏覽">◐</button>
+      </div>
+      <button class="win-btn" title="上一頁" onclick="navWebview('back')">‹</button>
+      <button class="win-btn" title="下一頁" onclick="navWebview('forward')">›</button>
+      <button class="win-btn" title="重整" onclick="navWebview('reload')">↻</button>
+      <input type="range" id="opacity-slider" min="15" max="95" value="85" title="透明度">
+      <button class="win-btn" title="隱藏 Alt+Z" onclick="ghost.minimize()">−</button>
+      <button class="win-btn close" title="關閉" onclick="ghost.close()">×</button>
+    </div>
+  </div>
+
+  <div id="content">
+    <div id="claude-panel" class="panel active">
+      <!-- 固定 Chrome UA：Electron 預設 UA 會被 claude.ai 前面的防護擋下；若哪天被擋再更新版本號 -->
+      <webview id="claude-webview" src="https://claude.ai/new"
+               partition="persist:claude" allowpopups
+               useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"></webview>
+    </div>
+
+    <div id="notes-panel" class="panel">
+      <textarea spellcheck="false" placeholder="PS C:\Users\you> _
+
+在這裡貼文字或打筆記
+外人看起來像你在敲 terminal
+
+快捷鍵
+  Alt+Z     隱藏 / 顯示
+  Ctrl+Shift+G   滑鼠穿透 開 / 關
+  Ctrl+滾輪       放大 / 縮小字"></textarea>
+    </div>
+
+    <div id="browser-panel" class="panel">
+      <div class="url-bar">
+        <span class="prompt">curl</span>
+        <input type="text" id="url-input" placeholder="https://..." value="https://www.google.com">
+        <button class="qlink" data-url="https://www.google.com">Google</button>
+        <button class="qlink" data-url="https://news.ycombinator.com">HN</button>
+        <button class="qlink" data-url="https://www.reddit.com">Reddit</button>
+        <button class="qlink" data-url="https://www.youtube.com">YT</button>
+      </div>
+      <webview id="webview" src="about:blank" allowpopups></webview>
+    </div>
+  </div>
+
+</div>
+
+<!-- resize handles -->
+<div class="resize-n"></div><div class="resize-s"></div>
+<div class="resize-w"></div><div class="resize-e"></div>
+<div class="resize-nw"></div><div class="resize-ne"></div>
+<div class="resize-sw"></div><div class="resize-se"></div>
+
+<script>
+// navigate the currently-active webview (Claude 或 瀏覽 tab)
+function navWebview(action) {
+  const active = document.querySelector('.panel.active');
+  if (!active) return;
+  const wv = active.querySelector('webview');
+  if (!wv) return;
+  try {
+    if (action === 'back' && wv.canGoBack()) wv.goBack();
+    else if (action === 'forward' && wv.canGoForward()) wv.goForward();
+    else if (action === 'reload') wv.reload();
+  } catch (e) { /* webview 還沒 ready */ }
+}
+
+// tab switching
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById(t.dataset.tab + '-panel').classList.add('active');
+    if (t.dataset.tab === 'claude') {
+      const wv = document.getElementById('claude-webview');
+      setTimeout(() => wv.focus(), 50);
+    }
+  });
+});
+
+// auto-focus claude webview on load and on window focus + 注入 CSS 淡化選取色
+window.addEventListener('load', () => {
+  const wv = document.getElementById('claude-webview');
+  wv.addEventListener('dom-ready', () => {
+    wv.focus();
+    wv.insertCSS(`
+      ::selection      { background: rgba(255,255,255,0.10) !important; color: inherit !important; }
+      ::-moz-selection { background: rgba(255,255,255,0.10) !important; color: inherit !important; }
+    `);
+  });
+});
+window.addEventListener('focus', () => {
+  const active = document.querySelector('.panel.active');
+  if (active && active.id === 'claude-panel') {
+    document.getElementById('claude-webview').focus();
+  }
+});
+
+// opacity — 初始值向主行程要（可能是上次關閉時存的），不用寫死的 85
+const opacitySlider = document.getElementById('opacity-slider');
+ghost.getOpacity().then(v => { opacitySlider.value = Math.round(v * 100); });
+opacitySlider.addEventListener('input', e => {
+  ghost.setOpacity(e.target.value / 100);
+});
+
+// browser nav
+const urlIn = document.getElementById('url-input');
+const wv = document.getElementById('webview');
+
+urlIn.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    let u = urlIn.value.trim();
+    if (!/^https?:\/\//.test(u)) u = 'https://' + u;
+    wv.src = u;
+  }
+});
+
+document.querySelectorAll('.qlink').forEach(b => {
+  b.addEventListener('click', () => { urlIn.value = b.dataset.url; wv.src = b.dataset.url; });
+});
+
+wv.addEventListener('did-navigate', e => { urlIn.value = e.url; });
+wv.addEventListener('did-navigate-in-page', e => { urlIn.value = e.url; });
+
+// click-through indicator — 改用 app 邊框變色提示
+ghost.onClickThroughChanged(on => {
+  document.getElementById('app').classList.toggle('ghost-on', on);
+});
+
+// notes 持久化 — 關 app 不再蒸發
+const textarea = document.querySelector('#notes-panel textarea');
+textarea.value = localStorage.getItem('ghost-notes') || '';
+textarea.addEventListener('input', () => localStorage.setItem('ghost-notes', textarea.value));
+
+// font zoom with Ctrl+wheel
+let fontSize = 13;
+textarea.addEventListener('wheel', e => {
+  if (!e.ctrlKey) return;
+  e.preventDefault();
+  fontSize = Math.max(9, Math.min(24, fontSize + (e.deltaY < 0 ? 1 : -1)));
+  textarea.style.fontSize = fontSize + 'px';
+}, { passive: false });
+</script>
+</body>
+</html>
