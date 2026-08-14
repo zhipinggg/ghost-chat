@@ -29,6 +29,10 @@ If `Alt+Z` is already taken by another app, Ghost Chat falls back to `Ctrl+Alt+Z
 
 ## Install & run
 
+**No install** — grab the portable `.exe` from [Releases](https://github.com/<you>/ghost-chat/releases), double-click, done. Windows 10/11, x64.
+
+**From source:**
+
 ```
 git clone https://github.com/<you>/ghost-chat.git
 cd ghost-chat
@@ -37,6 +41,14 @@ npm start
 ```
 
 After `npm install`, double-clicking `Ghost-Chat.bat` also works (launches without a console window). For a desktop shortcut, point it at the bat file and use `icon.ico`.
+
+**Build your own portable exe:**
+
+```
+npm run dist
+```
+
+Produces `dist\GhostChat-<version>-portable.exe` (~70 MB).
 
 ## Notes & limitations
 

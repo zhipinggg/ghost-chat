@@ -4,7 +4,9 @@
   "description": "A translucent, always-on-top AI chat overlay for Windows. To anyone walking by, you're just typing in a terminal.",
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64",
+    "dist:installer": "electron-builder --win nsis --x64"
   },
   "keywords": [
     "electron",
@@ -17,6 +19,36 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "electron": "^33.4.11"
+    "electron": "^33.4.11",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.ghostchat.app",
+    "productName": "Ghost Chat",
+    "asar": true,
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "icon.png",
+      "icon.ico"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "portable": {
+      "artifactName": "GhostChat-${version}-portable.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "GhostChat-${version}-setup.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
   }
 }
