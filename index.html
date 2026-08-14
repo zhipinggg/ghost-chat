@@ -72,6 +72,14 @@ html, body {
   display:flex; align-items:center; gap:4px;
   -webkit-app-region:no-drag;
   opacity:0; transition:opacity .18s ease;
+  /* hover 出現時給一片半透明遮罩,蓋掉底下 Claude 自己右上角的按鈕
+     (新對話/隱私模式 ghost/分享...),避免和 − × 打架導致誤按 */
+  padding: 2px 4px;
+  border-radius: 8px;
+  background: rgba(28,28,32,0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
 }
 #app:hover #topbar .ctrls { opacity:1; }
 /* 穿透模式時邊框變橘 */

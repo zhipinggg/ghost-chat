@@ -1,7 +1,7 @@
 {
   "name": "ghost-chat",
   "version": "1.0.0",
-  "description": "A translucent, always-on-top AI chat overlay for Windows. To anyone walking by, you're just typing in a terminal.",
+  "description": "Slack off at work. Don't get caught. A translucent overlay (AI chat, notes, browser) disguised as a terminal window.",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

@@ -1,10 +1,16 @@
 # Ghost Chat 👻
 
-A translucent, always-on-top AI chat overlay for Windows.
+**Slack off at work. Don't get caught.**
 
-It floats over whatever you're working on — frameless, acrylic-glass, styled like a terminal window. To anyone walking by, you're just typing in a terminal. 😌
+A translucent, always-on-top overlay for Windows — disguised as a terminal window. Chat with Claude, jot notes, browse the web. Your boss walks by and sees you deep in some very serious command-line work. 😌
 
-![screenshot](assets/screenshot.png)
+Frameless, acrylic-glass, no taskbar icon. One hotkey to vanish, another to click straight through it.
+
+![Ghost Chat with Claude open](assets/screenshot.png)
+
+| Fade it out to a ghost | Or use the built-in browser |
+| :---: | :---: |
+| ![barely a ghost](assets/screenshot-ghost.png) | ![browser tab](assets/screenshot-browser.png) |
 
 ## Features
 
