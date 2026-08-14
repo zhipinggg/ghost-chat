@@ -6,11 +6,11 @@ A translucent, always-on-top overlay for Windows — disguised as a terminal win
 
 Frameless, acrylic-glass, no taskbar icon. One hotkey to vanish, another to click straight through it.
 
-![Ghost Chat with Claude open](assets/screenshot.png)
+![Ghost Chat with Claude open](assets/hero.png)
 
 | Fade it out to a ghost | Or use the built-in browser |
 | :---: | :---: |
-| ![barely a ghost](assets/screenshot-ghost.png) | ![browser tab](assets/screenshot-browser.png) |
+| ![barely a ghost](assets/ghost-mode.png) | ![browser tab](assets/browser.png) |
 
 ## Features
 
