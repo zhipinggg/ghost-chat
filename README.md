@@ -35,12 +35,12 @@ If `Alt+Z` is already taken by another app, Ghost Chat falls back to `Ctrl+Alt+Z
 
 ## Install & run
 
-**No install** — grab the portable `.exe` from [Releases](https://github.com/<you>/ghost-chat/releases), double-click, done. Windows 10/11, x64.
+**No install** — grab the portable `.exe` from [Releases](https://github.com/zhipinggg/ghost-chat/releases), double-click, done. Windows 10/11, x64.
 
 **From source:**
 
 ```
-git clone https://github.com/<you>/ghost-chat.git
+git clone https://github.com/zhipinggg/ghost-chat.git
 cd ghost-chat
 npm install
 npm start
